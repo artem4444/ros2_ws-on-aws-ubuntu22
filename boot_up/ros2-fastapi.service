@@ -1,0 +1,64 @@
+# ============================================================================
+# SYSTEMD SERVICE FILE FOR ROS2 FASTAPI BRIDGE
+# ============================================================================
+# 
+# TARGET LOCATION IN UBUNTU 22:
+#   /etc/systemd/system/ros2-fastapi.service
+#
+# EXECUTION ORDER ON BOOT:
+#   1. Kernel boots
+#   2. systemd starts (PID 1)
+#   3. systemd reads service files from /etc/systemd/system/
+#   4. This service starts AFTER network.target is reached
+#   5. ExecStartPre runs first (sources ROS2 environment)
+#   6. ExecStart runs the launch script
+#
+# INSTALLATION:
+#   sudo cp ros2-fastapi.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable ros2-fastapi.service
+#   sudo systemctl start ros2-fastapi.service
+#
+# ============================================================================
+
+[Unit]
+Description=ROS2 FastAPI Bridge Service
+Documentation=https://github.com/artem4444/FastAPI-for-Embedded-ROS2
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/ros2_ws/src/FastAPI-for-Embedded-ROS2
+
+# Environment variables
+Environment="ROS_DOMAIN_ID=0"
+Environment="RMW_IMPLEMENTATION=rmw_fastrtps_cpp"
+Environment="PATH=/usr/bin:/usr/local/bin:/opt/ros/humble/bin"
+
+# Pre-start: Source ROS2 environment
+ExecStartPre=/bin/bash -c 'source /opt/ros/humble/setup.bash'
+
+# Main command: Start FastAPI server with ROS2
+ExecStart=/usr/local/bin/ros2-fastapi-launch.sh
+
+# Restart policy
+Restart=always
+RestartSec=10
+StartLimitInterval=200
+StartLimitBurst=5
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=ros2-fastapi
+
+# Security (optional but recommended)
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
+
